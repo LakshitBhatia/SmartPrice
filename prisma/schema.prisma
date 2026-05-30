@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  brand       String
+  category    String
+  description String?
+  imageUrl    String?
+  specs       String?  // JSON string
+  rating      Float    @default(0)
+  reviewCount Int      @default(0)
+  buyerCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  prices       Price[]
+  priceHistory PriceHistory[]
+  alerts       Alert[]
+  reviews      Review[]
+
+  @@index([category])
+  @@index([brand])
+}
+
+model Retailer {
+  id           String  @id @default(uuid())
+  name         String  @unique
+  slug         String  @unique
+  logoUrl      String?
+  websiteUrl   String?
+  trustRating  Float   @default(4.0)
+
+  prices       Price[]
+  priceHistory PriceHistory[]
+}
+
+model Price {
+  id            String   @id @default(uuid())
+  amount        Float
+  originalPrice Float?
+  currency      String   @default("INR")
+  affiliateLink String?
+  inStock       Boolean  @default(true)
+  shipping      String?
+  lastChecked   DateTime @default(now())
+
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  retailerId String
+  retailer   Retailer @relation(fields: [retailerId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, retailerId])
+  @@index([productId])
+  @@index([retailerId])
+}
+
+model PriceHistory {
+  id        String   @id @default(uuid())
+  amount    Float
+  date      DateTime @default(now())
+
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  retailerId String
+  retailer   Retailer @relation(fields: [retailerId], references: [id], onDelete: Cascade)
+
+  @@index([productId, date])
+  @@index([retailerId])
+}
+
+model Review {
+  id           String   @id @default(uuid())
+  rating       Int      // 1-5
+  title        String
+  body         String
+  author       String
+  source       String   // "amazon", "flipkart", "croma"
+  verified     Boolean  @default(false)
+  helpfulCount Int      @default(0)
+  date         DateTime @default(now())
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String   @default("")
+  email     String   @unique
+  password  String   @default("")
+  createdAt DateTime @default(now())
+
+  alerts Alert[]
+}
+
+model Alert {
+  id          String   @id @default(uuid())
+  targetPrice Float
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([productId])
+}
